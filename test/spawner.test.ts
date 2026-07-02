@@ -82,7 +82,10 @@ describe("createSubagentConfig", () => {
     const parentSettingsPath = join(baseDir, "settings.json");
     const parentSettings = {
       defaultProvider: "axonhub",
-      packages: ["git:github.com/losslauralin/pi-axonhubapi"],
+      packages: [
+        "git:github.com/losslauralin/pi-axonhubapi",
+        "npm:@howaboua/pi-skill-anti-ai-copy",
+      ],
       theme: "dark",
     };
     writeFileSync(parentSettingsPath, JSON.stringify(parentSettings), "utf-8");

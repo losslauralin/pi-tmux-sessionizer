@@ -44,7 +44,7 @@ export function createSubagentConfig(
 
   // Start from the parent settings so provider/package extensions remain
   // available in the isolated subagent process, then apply per-agent overrides.
-  const settings = readParentSettings();
+  const settings = buildSubagentSettings(options);
   if (options.model) settings.model = options.model;
   if (options.thinking) settings.thinking = options.thinking;
   if (options.maxTurns !== undefined) settings.maxTurns = options.maxTurns;
@@ -112,6 +112,19 @@ function getParentConfigDir(): string {
   );
 }
 
+function buildSubagentSettings(
+  options: SubagentConfigOptions,
+): Record<string, unknown> {
+  const settings = readParentSettings();
+  const provider = getProviderName(options.model, settings.defaultProvider);
+  if (provider) {
+    settings.packages = filterProviderPackages(settings.packages, provider);
+  } else {
+    delete settings.packages;
+  }
+  return settings;
+}
+
 function readParentSettings(): Record<string, unknown> {
   try {
     const settingsPath = join(getParentConfigDir(), "settings.json");
@@ -124,6 +137,41 @@ function readParentSettings(): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+function getProviderName(
+  model: string | undefined,
+  defaultProvider: unknown,
+): string | undefined {
+  const modelProvider = model?.includes("/")
+    ? model.split("/", 1)[0]
+    : undefined;
+  if (modelProvider) return modelProvider;
+  return typeof defaultProvider === "string" && defaultProvider.length > 0
+    ? defaultProvider
+    : undefined;
+}
+
+function filterProviderPackages(
+  packages: unknown,
+  provider: string,
+): unknown[] | undefined {
+  if (!Array.isArray(packages)) return undefined;
+
+  const providerLower = provider.toLowerCase();
+  const filtered = packages.filter((entry) => {
+    const source = getPackageSource(entry)?.toLowerCase();
+    return source?.includes(providerLower) ?? false;
+  });
+
+  return filtered.length > 0 ? filtered : undefined;
+}
+
+function getPackageSource(entry: unknown): string | undefined {
+  if (typeof entry === "string") return entry;
+  if (!entry || typeof entry !== "object") return undefined;
+  const source = (entry as Record<string, unknown>).source;
+  return typeof source === "string" ? source : undefined;
 }
 
 /**
