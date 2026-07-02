@@ -20,19 +20,15 @@ interface HeaderEntry {
 
 interface DiscoveryOptions {
   parentSessionFile?: string;
-  cwd: string;
   limit?: number;
-  sessionRoot?: string;
 }
 
 /** Discover persisted @gotgenes/pi-subagents child session files. */
 export function discoverSubagentSessions({
   parentSessionFile,
-  cwd,
   limit = DEFAULT_LIMIT,
-  sessionRoot,
 }: DiscoveryOptions): SubagentSessionInfo[] {
-  const roots = candidateTaskDirs(parentSessionFile, cwd, sessionRoot);
+  const roots = candidateTaskDirs(parentSessionFile);
   const files = roots.flatMap((root) => listJsonlFiles(root));
   const deduped = [...new Set(files)];
   return deduped
@@ -53,39 +49,11 @@ export function deriveTaskDir(
   );
 }
 
-function candidateTaskDirs(
-  parentSessionFile: string | undefined,
-  cwd: string,
-  sessionRoot: string | undefined,
-): string[] {
+function candidateTaskDirs(parentSessionFile: string | undefined): string[] {
   const dirs: string[] = [];
   const parentTaskDir = deriveTaskDir(parentSessionFile);
   if (parentTaskDir) dirs.push(parentTaskDir);
-
-  const root =
-    sessionRoot ??
-    join(
-      process.env.PI_CODING_AGENT_DIR ??
-        join(process.env.HOME ?? "/tmp", ".pi", "agent"),
-      "sessions",
-    );
-  const encoded = encodeCwd(cwd);
-  const projectRoot = join(root, encoded);
-  if (existsSync(projectRoot)) {
-    for (const entry of safeReadDir(projectRoot)) {
-      if (entry.endsWith(".jsonl")) continue;
-      dirs.push(join(projectRoot, entry, "tasks"));
-    }
-  }
-
   return [...new Set(dirs)].filter((dir) => existsSync(dir));
-}
-
-function encodeCwd(cwd: string): string {
-  return `--${cwd
-    .replace(/[/\\]/g, "-")
-    .replace(/^[A-Za-z]:-/, "")
-    .replace(/^-+/, "")}--`;
 }
 
 function listJsonlFiles(root: string): string[] {

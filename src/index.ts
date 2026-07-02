@@ -41,7 +41,6 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 
       const sessions = discoverSubagentSessions({
         parentSessionFile: getSessionFile(ctx),
-        cwd: typeof ctx.cwd === "string" ? ctx.cwd : process.cwd(),
       });
 
       if (sessions.length === 0) {

@@ -72,7 +72,6 @@ describe("discoverSubagentSessions", () => {
 
     const sessions = discoverSubagentSessions({
       parentSessionFile: parent,
-      cwd: "/workspace/project",
     });
 
     expect(sessions).toHaveLength(1);
@@ -87,7 +86,7 @@ describe("discoverSubagentSessions", () => {
     });
   });
 
-  it("discovers recent sessions from the project session root", () => {
+  it("does not scan unrelated project history without the current parent session file", () => {
     const root = makeTempDir();
     const project = join(root, "--workspace-project--");
     const tasks = join(project, "parent-session", "tasks");
@@ -103,10 +102,9 @@ describe("discoverSubagentSessions", () => {
     );
 
     const sessions = discoverSubagentSessions({
-      cwd: "/workspace/project",
-      sessionRoot: root,
+      parentSessionFile: undefined,
     });
 
-    expect(sessions.map((session) => session.id)).toEqual(["child-id"]);
+    expect(sessions).toEqual([]);
   });
 });
