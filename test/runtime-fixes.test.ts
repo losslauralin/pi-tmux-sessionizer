@@ -85,12 +85,10 @@ describe("parent session extraction", () => {
       randomUUID: () => "fallback-id-12345678",
     }));
 
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { extractParentSessionInfo } = await import("#src/index");
     const info = extractParentSessionInfo({} as never);
 
     expect(info).toEqual({ id: "fallback", isReal: false });
-    expect(warn).toHaveBeenCalled();
   });
 });
 

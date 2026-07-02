@@ -32,9 +32,6 @@ export function extractParentSessionInfo(pi: ExtensionAPI): {
   }
 
   const fallbackId = randomUUID().slice(0, 8);
-  console.warn(
-    `[pi-tmux-sessionizer] Could not extract parent session ID from ExtensionAPI. Falling back to generated ID ${fallbackId}.`,
-  );
   return { id: fallbackId, isReal: false };
 }
 
