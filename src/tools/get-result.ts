@@ -13,7 +13,7 @@ import type { SubagentTracker } from "#src/tracker";
 
 export function createGetResultTool(tracker: SubagentTracker) {
   return defineTool({
-    name: "get_subagent_result" as const,
+    name: "tmux_get_subagent_result" as const,
     label: "Get subagent result (tmux)",
     description: [
       "Retrieve the result of a spawned subagent.",
@@ -30,7 +30,7 @@ export function createGetResultTool(tracker: SubagentTracker) {
     renderCall(args: Record<string, unknown>, theme: any) {
       const id = (args.agent_id as string) ?? "unknown";
       return new Text(
-        `\u25b8 ${theme.fg("toolTitle", theme.bold("get_subagent_result"))}  ${theme.fg("muted", id)}`,
+        `\u25b8 ${theme.fg("toolTitle", theme.bold("tmux_get_subagent_result"))}  ${theme.fg("muted", id)}`,
         0,
         0,
       );
@@ -73,7 +73,7 @@ async function execute(
       case "starting":
       case "running":
         return textResult(
-          `Agent ${agentId} is still running (status: ${record.status}). Call get_subagent_result again to check.`,
+          `Agent ${agentId} is still running (status: ${record.status}). Call tmux_get_subagent_result again to check.`,
         );
       case "completed":
         return textResult(

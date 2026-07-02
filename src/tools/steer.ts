@@ -18,7 +18,7 @@ const SHORT_MESSAGE_MAX_LENGTH = 200;
 
 export function createSteerTool(tracker: SubagentTracker, tmux: TmuxManager) {
   return defineTool({
-    name: "steer_subagent" as const,
+    name: "tmux_steer_subagent" as const,
     label: "Steer subagent (tmux)",
     description: [
       "Send a message to a running subagent in its tmux window.",

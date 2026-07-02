@@ -14,11 +14,10 @@ import type { SubagentTracker } from "#src/tracker";
 import type { SpawnParams } from "#src/types";
 
 /**
- * Standalone subagent tool for pi-tmux-sessionizer.
+ * Tmux-backed subagent tool for pi-tmux-sessionizer.
  *
- * Registered only when pi-subagents-deterministic is NOT installed.
- * When both are present, PSD's subagent tool wins (name collision)
- * and routes through PTS's tmux spawner via setSpawner().
+ * Uses a namespaced tool name so it can coexist with other extensions that
+ * register `subagent`, `tmux_get_subagent_result`, or `tmux_steer_subagent`.
  */
 
 /**
@@ -36,14 +35,14 @@ export function createSubagentTool(
   parentSessionLabel?: string,
 ) {
   return defineTool({
-    name: "subagent" as const,
+    name: "tmux_subagent" as const,
     label: "Subagent (tmux)",
     description: [
       "Launch a specialized agent for complex, multi-step tasks.",
       "Model and thinking level are automatically resolved from model-routing.yml.",
       "The agent runs in a tmux window for full observability.",
-      "Results are retrieved via get_subagent_result.",
-      "Steer the agent via steer_subagent or by typing directly in the tmux window.",
+      "Results are retrieved via tmux_get_subagent_result.",
+      "Steer the agent via tmux_steer_subagent or by typing directly in the tmux window.",
       "",
       "Agent selection guidance (use subagent_type):",
       "- Code search / file exploration → Explore",
@@ -53,7 +52,7 @@ export function createSubagentTool(
       "- Code review / quality checks → reviewer",
       "- General-purpose complex tasks → general-purpose",
       "",
-      "For manual model/thinking overrides, use subagent_manual instead.",
+      "Use model/thinking parameters for manual overrides.",
     ].join("\n"),
     parameters: Type.Object({
       subagent_type: Type.String({
@@ -596,7 +595,7 @@ function buildMetaText(
   const metaLines = [
     `Agent ${agentId} spawned in tmux session '${sessionName}', window ${windowIndex}.`,
     `Attach: tmux attach -t ${sessionName}:${windowIndex}`,
-    `Use get_subagent_result to retrieve results, steer_subagent to steer.`,
+    `Use tmux_get_subagent_result to retrieve results, tmux_steer_subagent to steer.`,
   ];
   if (parentSessionLabel) {
     metaLines.push(`Parent session: ${parentSessionLabel}`);

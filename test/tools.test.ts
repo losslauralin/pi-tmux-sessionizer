@@ -16,28 +16,28 @@ describe("textResult", () => {
 });
 
 describe("Tool parameter schemas", () => {
-  it("get_subagent_result has required agent_id", async () => {
+  it("tmux_get_subagent_result has required agent_id", async () => {
     // We test the schema shape by importing the tool factory
     const { createGetResultTool } = await import("#src/tools/get-result");
     const { SubagentTracker } = await import("#src/tracker");
     const tracker = new SubagentTracker();
     const tool = createGetResultTool(tracker);
     const def = tool;
-    expect(def.name).toBe("get_subagent_result");
+    expect(def.name).toBe("tmux_get_subagent_result");
     expect(def.description).toContain("non-blocking");
     // Verify parameter schema
     const schema = def.parameters as { properties?: Record<string, unknown> };
     expect(schema.properties?.agent_id).toBeDefined();
   });
 
-  it("steer_subagent has agent_id, message, and kill parameters", async () => {
+  it("tmux_steer_subagent has agent_id, message, and kill parameters", async () => {
     const { createSteerTool } = await import("#src/tools/steer");
     const { TmuxManager } = await import("#src/tmux-manager");
     const { SubagentTracker } = await import("#src/tracker");
     const tracker = new SubagentTracker();
     const tmux = new TmuxManager();
     const tool = createSteerTool(tracker, tmux);
-    expect(tool.name).toBe("steer_subagent");
+    expect(tool.name).toBe("tmux_steer_subagent");
     const schema = tool.parameters as { properties?: Record<string, unknown> };
     expect(schema.properties?.agent_id).toBeDefined();
     expect(schema.properties?.message).toBeDefined();
@@ -45,185 +45,20 @@ describe("Tool parameter schemas", () => {
   });
 
   it("subagent tool has required parameters in standalone mode", async () => {
-    // We test the schema exists; the actual tool registration depends
-    // on whether PSD is detected, which we test elsewhere.
+    // We test the schema exists without spawning a real tmux process.
     const { createSubagentTool } = await import("#src/tools/subagent");
     const { SubagentTracker } = await import("#src/tracker");
     const { TmuxManager } = await import("#src/tmux-manager");
     const tracker = new SubagentTracker();
     const tmux = new TmuxManager();
     const tool = createSubagentTool("/tmp/config", "parent-123", tracker, tmux);
-    expect(tool.name).toBe("subagent");
+    expect(tool.name).toBe("tmux_subagent");
     const schema = tool.parameters as { properties?: Record<string, unknown> };
     expect(schema.properties?.subagent_type).toBeDefined();
     expect(schema.properties?.prompt).toBeDefined();
     expect(schema.properties?.description).toBeDefined();
     expect(schema.properties?.model).toBeDefined();
     expect(schema.properties?.thinking).toBeDefined();
-  });
-});
-
-describe("PSD detection and tool registration logic", () => {
-  it("importPsd returns undefined when PSD not installed", async () => {
-    // When PSD is not installed, importPsd should fail gracefully
-    const { importPsd } = await import("#src/spawner-psd");
-    const result = await importPsd();
-    expect(result).toBeUndefined();
-  });
-
-  it("extension registers tools based on PSD presence", async () => {
-    // This test verifies the tool registration logic in the entry point
-    // without actually loading the extension (which needs ExtensionAPI)
-    const { SubagentTracker } = await import("#src/tracker");
-    const { TmuxManager } = await import("#src/tmux-manager");
-
-    const tracker = new SubagentTracker();
-    const tmux = new TmuxManager();
-
-    // In standalone mode (no PSD), all three tools should be definable
-    const { createSubagentTool } = await import("#src/tools/subagent");
-    const { createGetResultTool } = await import("#src/tools/get-result");
-    const { createSteerTool } = await import("#src/tools/steer");
-
-    const subagentTool = createSubagentTool(
-      "/tmp/config",
-      "parent-123",
-      tracker,
-      tmux,
-    );
-    const getResultTool = createGetResultTool(tracker);
-    const steerTool = createSteerTool(tracker, tmux);
-
-    expect(subagentTool.name).toBe("subagent");
-    expect(getResultTool.name).toBe("get_subagent_result");
-    expect(steerTool.name).toBe("steer_subagent");
-  });
-});
-
-describe("spawner-psd bridge", () => {
-  it("Spawner interface type is defined and usable", () => {
-    const spawner = {
-      spawn: (
-        _agentType: string,
-        _prompt: string,
-        _options: Record<string, unknown>,
-      ) => Promise.resolve("agent-id"),
-    };
-    expect(typeof spawner.spawn).toBe("function");
-  });
-
-  it("PsdApi interface includes setResultProvider", () => {
-    // Verify the shape we expect at runtime
-    const mockPsd: Record<string, unknown> = {
-      setSpawner: () => {},
-      setResultProvider: () => {},
-    };
-    expect(typeof mockPsd.setSpawner).toBe("function");
-    expect(typeof mockPsd.setResultProvider).toBe("function");
-  });
-
-  it("result provider wrapper returns correct format for completed agent", async () => {
-    // Simulate the provider shape that PTS's index.ts creates
-    const { SubagentTracker } = await import("#src/tracker");
-    const tracker = new SubagentTracker();
-    tracker.add({
-      id: "agent-123",
-      type: "implementer",
-      prompt: "test",
-      status: "completed",
-      sessionName: "_pi-sub-test",
-      windowIndex: 0,
-      configDir: "/tmp/test",
-      result: "Task done",
-      startedAt: Date.now() - 60000,
-      completedAt: Date.now(),
-    });
-
-    const provider = {
-      getResult: async (agentId: string) => {
-        const record = tracker.get(agentId);
-        if (!record) return null;
-        let text: string;
-        switch (record.status) {
-          case "starting":
-          case "running":
-            text = `Agent ${agentId} is still running (status: ${record.status}). Call get_subagent_result again to check.`;
-            break;
-          case "completed":
-            text = [
-              `Status: completed`,
-              `Result: ${record.result ?? "(no result)"}`,
-              `Type: ${record.type}`,
-              `Duration: ${record.completedAt ? ((record.completedAt - record.startedAt) / 1000).toFixed(1) : "?"}s`,
-            ].join("\n");
-            break;
-          case "stopped":
-            text = `Agent ${agentId} was stopped. Type: ${record.type}.`;
-            break;
-          case "error":
-            text = `Agent ${agentId} encountered an error: ${record.error ?? "Unknown error"}`;
-            break;
-          default:
-            // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-            text = `Agent ${agentId} status: ${record.status}`;
-        }
-        return {
-          content: [{ type: "text" as const, text }],
-          details: {},
-        };
-      },
-    };
-
-    const result = await provider.getResult("agent-123");
-    expect(result).not.toBeNull();
-    expect(result!.content[0].text).toContain("completed");
-    expect(result!.content[0].text).toContain("Task done");
-    expect(result!.content[0].text).toContain("implementer");
-  });
-
-  it("result provider returns null for unknown agent", async () => {
-    const { SubagentTracker } = await import("#src/tracker");
-    const tracker = new SubagentTracker();
-    const provider = {
-      getResult: async (agentId: string) => {
-        const record = tracker.get(agentId);
-        if (!record) return null;
-        return { content: [{ type: "text" as const, text: "" }], details: {} };
-      },
-    };
-    const result = await provider.getResult("nonexistent");
-    expect(result).toBeNull();
-  });
-
-  it("result provider returns running message for running agent", async () => {
-    const { SubagentTracker } = await import("#src/tracker");
-    const tracker = new SubagentTracker();
-    tracker.add({
-      id: "agent-456",
-      type: "Explore",
-      prompt: "test",
-      status: "running",
-      sessionName: "_pi-sub-test",
-      windowIndex: 1,
-      configDir: "/tmp/test",
-      startedAt: Date.now() - 10000,
-    });
-
-    const provider = {
-      getResult: async (agentId: string) => {
-        const record = tracker.get(agentId);
-        if (!record) return null;
-        const text =
-          record.status === "starting" || record.status === "running"
-            ? `Agent ${agentId} is still running (status: ${record.status}). Call get_subagent_result again to check.`
-            : `Status: ${record.status}`;
-        return { content: [{ type: "text" as const, text }], details: {} };
-      },
-    };
-
-    const result = await provider.getResult("agent-456");
-    expect(result).not.toBeNull();
-    expect(result!.content[0].text).toContain("still running");
   });
 });
 

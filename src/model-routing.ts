@@ -6,7 +6,7 @@ import { load } from "js-yaml";
  * Standalone model routing configuration reader.
  *
  * Reads agent/model-routing.yml from the pi config directory.
- * Used when pi-subagents-deterministic is not installed.
+ * Used by the tmux_subagent tool for local model selection.
  */
 
 export interface ModelEntry {

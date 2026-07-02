@@ -66,7 +66,7 @@ pnpm run clean
 
 - `@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui`, and `typebox` are Pi extension API peers.
 - `js-yaml` is a direct runtime dependency used for `model-routing.yml`.
-- `@r3b1s/pi-subagents-deterministic` is intentionally not declared as a dependency. It is detected with dynamic import when installed alongside this package, and absent PSD means standalone mode.
+- Tool names are namespaced as `tmux_subagent`, `tmux_get_subagent_result`, and `tmux_steer_subagent` so this extension can coexist with packages that register `subagent`.
 
 ## Commit Conventions
 

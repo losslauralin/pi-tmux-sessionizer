@@ -2,7 +2,7 @@
 
 Spawn subagents as real `pi` processes in detached tmux windows, with full TUI observability, external control, and session file result extraction.
 
-This repo is a standalone Pi package. It is meant to be installed directly from git or from a local checkout; publishing to npm and prebuilding a `dist/` bundle are not required.
+This repo is a standalone Pi package. It is installed directly from git or from a local checkout; publishing to npm and prebuilding a `dist/` bundle are not required.
 
 ## Install
 
@@ -46,17 +46,20 @@ The package manifest loads the extension from `./src/index.ts`, so Pi runs the T
 - Full TUI visibility: each subagent runs in its own tmux window with the complete pi TUI, tool calls, thinking indicators, and model responses visible in real time.
 - One session per parent: all subagents for a parent pi session are grouped in a single tmux session (`_pi-sub-<id>`) with one window per subagent.
 - Standard tmux navigation: `C-b n`/`p`/`0-9` to switch between subagent windows, `C-b d` to detach.
-- External control: steer subagents by typing directly in their tmux window, or use the `steer_subagent` tool.
+- External control: steer subagents by typing directly in their tmux window, or use the `tmux_steer_subagent` tool.
 - Result extraction: completion is detected by monitoring the subagent's JSONL session file; results are extracted from the last assistant message.
 - No tmux dependency on parent: your main pi session runs normally; tmux is only needed for subagent spawning.
+- No tool-name conflicts with extensions that already provide generic subagent tools.
 
 ## Usage
 
-Once installed, the extension registers:
+Once installed, the extension registers namespaced tools:
 
-- `subagent`: spawn a subagent in a tmux window. In standalone mode this package owns the tool; when `pi-subagents-deterministic` is installed, PSD's `subagent` tool routes through PTS's tmux spawner.
-- `get_subagent_result`: retrieve a subagent's result.
-- `steer_subagent`: send a message or Ctrl+C to a subagent.
+- `tmux_subagent`: spawn a subagent in a tmux window.
+- `tmux_get_subagent_result`: retrieve a subagent's result.
+- `tmux_steer_subagent`: send a message or Ctrl+C to a subagent.
+
+Use `subagent_type`, `prompt`, and `description` with `tmux_subagent`. Model and thinking values are resolved from `model-routing.yml` when present, and can be overridden with the `model` and `thinking` parameters.
 
 ### Attaching to the tmux session
 
@@ -75,25 +78,7 @@ While attached to the tmux session, you can type directly into any subagent's wi
 ### Kill subagents
 
 - From tmux: press `Ctrl+C` in the subagent's window.
-- From the `steer_subagent` tool: set `kill: true`.
-
-## Composition with pi-subagents-deterministic (PSD)
-
-Install both packages for the best experience:
-
-```bash
-pi install npm:@gotgenes/pi-subagents
-pi install git:github.com/r3b1s/pi-subagents-deterministic
-pi install git:github.com/losslauralin/pi-tmux-sessionizer
-```
-
-Load order: `@gotgenes/pi-subagents` before PSD before PTS. Pi loads extensions alphabetically by package name, so this happens automatically.
-
-When both PSD and PTS are installed:
-
-- PSD handles model routing from `model-routing.yml`: deterministic model selection with fallback.
-- PTS handles tmux spawning: each subagent runs in its own tmux window for full observability.
-- PSD's `subagent` tool wins the name collision and routes through PTS's spawner.
+- From the `tmux_steer_subagent` tool: set `kill: true`.
 
 ## Development
 
