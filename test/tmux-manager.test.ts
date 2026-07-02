@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isInsideTmux,
   isValidTmuxName,
   makeSessionName,
   makeWindowName,
@@ -7,6 +8,24 @@ import {
   shellEscape,
   TmuxManager,
 } from "#src/tmux-manager";
+
+describe("isInsideTmux", () => {
+  it("detects TMUX environment", () => {
+    const oldValue = process.env.TMUX;
+    try {
+      process.env.TMUX = "/tmp/tmux-1000/default,123,0";
+      expect(isInsideTmux()).toBe(true);
+      delete process.env.TMUX;
+      expect(isInsideTmux()).toBe(false);
+    } finally {
+      if (oldValue === undefined) {
+        delete process.env.TMUX;
+      } else {
+        process.env.TMUX = oldValue;
+      }
+    }
+  });
+});
 
 describe("isValidTmuxName", () => {
   it("accepts alphanumeric names", () => {

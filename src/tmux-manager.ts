@@ -58,6 +58,11 @@ export function isTmuxAvailable(): boolean {
   }
 }
 
+/** Whether the current pi process appears to be running inside a tmux client. */
+export function isInsideTmux(): boolean {
+  return typeof process.env.TMUX === "string" && process.env.TMUX.length > 0;
+}
+
 /**
  * Default timeout for tmux CLI calls.
  */
@@ -217,6 +222,18 @@ export class TmuxManager {
       if (existing !== undefined) return existing;
     }
     return this.createWindow(sessionName, windowName, command);
+  }
+
+  /** Switch the current tmux client to a target session/window. */
+  switchClient(sessionName: string, windowIndex: number): void {
+    if (!isValidTmuxName(sessionName)) {
+      throw new Error(`Invalid tmux session name: ${sessionName}`);
+    }
+    execFileSync(
+      "tmux",
+      ["switch-client", "-t", `${sessionName}:${windowIndex}`],
+      tmuxExecOpts(),
+    );
   }
 
   private findWindowIndex(sessionName: string, windowName: string): number {
