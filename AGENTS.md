@@ -1,45 +1,31 @@
-# pi-tmux-sessionizer
+# pi-subagents-tmux-hook
 
-This is a standalone Pi extension package. It is installed directly from git or from a local checkout; npm publishing and prebuilt `dist/` output are not required for normal use.
+This is a standalone Pi extension installed directly from git or a local checkout. Pi loads TypeScript source through `package.json` `pi.extensions`; there is no npm publish or `dist/` build path.
+
+## Product Boundary
+
+The extension is a viewer/hook for existing `@gotgenes/pi-subagents` sessions. It must not become a subagent runner.
+
+Keep these boundaries intact:
+
+- Do not register `subagent`, `get_subagent_result`, or `steer_subagent`.
+- Do not register fallback runner tools such as `tmux_subagent`.
+- Do not monkey-patch `@gotgenes/pi-subagents` or PSD internals.
+- Do not spawn child `pi` agent processes.
+- Do not own subagent lifecycle or auto-clean tmux windows when a task finishes.
+- Read persisted subagent session files and open tmux views for them.
 
 ## Structure
 
 ```text
-pi-tmux-sessionizer/
-├── src/                    # Extension source
-│   ├── index.ts            # Pi extension entry point
-│   ├── tools/              # Tool definitions registered with Pi
-│   └── *.ts                # tmux spawning, session monitoring, tracking
-├── test/                   # Vitest tests
-├── package.json            # Pi package manifest, including pi.extensions
-├── tsconfig.json           # TypeScript config
-├── biome.json              # Formatting + non-type-aware lint
-├── eslint.config.js        # Type-aware lint only
-└── mise.toml               # Tool versions + task runner
+pi-subagents-tmux-hook/
+├── src/index.ts              # Pi extension entry point, registers /subagents:tmux
+├── src/session-discovery.ts  # Finds persisted subagent JSONL sessions
+├── src/tmux-manager.ts       # Small safe wrapper around tmux CLI
+├── src/view-session.mjs      # Transcript viewer run inside tmux windows
+├── src/types.ts              # Shared types
+└── test/                     # Vitest tests
 ```
-
-## Pi Extension Shape
-
-The extension entry is declared in `package.json`:
-
-```json
-{
-  "pi": {
-    "extensions": ["./src/index.ts"]
-  }
-}
-```
-
-Pi can install this package directly from git or a local path:
-
-```bash
-pi install git:github.com/losslauralin/pi-tmux-sessionizer
-pi install git:github.com/losslauralin/pi-tmux-sessionizer@v0.2.1
-pi install ./
-pi -e ./
-```
-
-Tool schemas use `typebox`, matching Pi's extension API examples. Pi loads `./src/index.ts` directly, so there is no build step for installation.
 
 ## Commands
 
@@ -54,26 +40,20 @@ pnpm run clean
 
 `mise run ci` runs check, lint, and tests.
 
+## Install
+
+```bash
+pi install git:github.com/losslauralin/pi-subagents-tmux-hook
+pi install ./
+pi -e ./
+```
+
 ## Code Style
 
-- TypeScript: ES2022 target, `module: "ESNext"`, `moduleResolution: "Bundler"`, strict mode.
-- Formatting: Biome with space indentation and double quotes.
-- Linting: Biome handles broad linting; ESLint handles type-aware rules.
+- TypeScript strict mode, ES2022 target, ESM modules.
+- Formatting: Biome with spaces and double quotes.
+- Linting: Biome plus type-aware ESLint.
 - Tests: Vitest.
-- Path aliases: `#src/*` and `#test/*` are defined in `tsconfig.json`, `package.json` imports, and `vitest.config.ts`.
+- Path aliases: `#src/*` and `#test/*`.
 
-## Dependency Notes
-
-- `@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui`, and `typebox` are Pi extension API peers.
-- `js-yaml` is a direct runtime dependency used for `model-routing.yml`.
-- Tool names are namespaced as `tmux_subagent`, `tmux_get_subagent_result`, and `tmux_steer_subagent` so this extension can coexist with packages that register `subagent`.
-
-## Commit Conventions
-
-Use Conventional Commits:
-
-```text
-feat: description
-fix: description
-chore: description
-```
+Use Conventional Commits: `feat:`, `fix:`, `chore:`.

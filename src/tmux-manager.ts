@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { closeSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { TmuxOptions } from "#src/types";
+import type { SubagentSessionInfo, TmuxOptions } from "#src/types";
 
 /**
  * Safe characters for tmux session and window names.
@@ -26,22 +26,24 @@ export function sanitizeTmuxName(name: string): string {
 }
 
 /**
- * Generate a tmux session name for a parent pi session.
- * Format: _pi-sub-<parentSessionId>
+ * Generate the tmux session name used by this extension.
  */
-export function makeSessionName(parentSessionId: string): string {
+export function makeSessionName(parentSessionId = "sessions"): string {
   const safe = sanitizeTmuxName(parentSessionId);
-  return `_pi-sub-${safe}`;
+  return `_pi-subagents-${safe}`;
 }
 
 /**
- * Generate a tmux window name for a subagent.
- * Format: <agentType>-<agentId[:8]>
+ * Generate a tmux window name for a discovered subagent session.
  */
-export function makeWindowName(agentType: string, agentId: string): string {
-  const safeType = sanitizeTmuxName(agentType);
-  const shortId = agentId.slice(0, 8);
-  return `${safeType}-${shortId}`;
+export function makeWindowName(session: SubagentSessionInfo): string {
+  const shortId = session.id.slice(0, 8);
+  const label = firstWord(session.description) || "subagent";
+  return sanitizeTmuxName(`${label}-${shortId}`).slice(0, 80);
+}
+
+function firstWord(value: string): string {
+  return value.trim().split(/\s+/, 1)[0] ?? "";
 }
 
 /**
@@ -85,7 +87,7 @@ export class TmuxManager {
    * which creates the session in one step.
    * Returns the session name.
    */
-  ensureSession(parentSessionId: string): string {
+  ensureSession(parentSessionId?: string): string {
     const name = makeSessionName(parentSessionId);
     if (!isValidTmuxName(name)) {
       throw new Error(`Invalid tmux session name: ${name}`);
@@ -201,7 +203,35 @@ export class TmuxManager {
     return windowIndex;
   }
 
+  /**
+   * Create the window if no window with the same name exists. Returns the
+   * existing or newly-created window index.
+   */
+  ensureWindow(
+    sessionName: string,
+    windowName: string,
+    command: string,
+  ): number {
+    if (this.sessionExists(sessionName)) {
+      const existing = this.findWindowIndexOptional(sessionName, windowName);
+      if (existing !== undefined) return existing;
+    }
+    return this.createWindow(sessionName, windowName, command);
+  }
+
   private findWindowIndex(sessionName: string, windowName: string): number {
+    const index = this.findWindowIndexOptional(sessionName, windowName);
+    if (index !== undefined) return index;
+
+    throw new Error(
+      `Window '${windowName}' not found after creation in session '${sessionName}'`,
+    );
+  }
+
+  private findWindowIndexOptional(
+    sessionName: string,
+    windowName: string,
+  ): number | undefined {
     const output = execFileSync(
       "tmux",
       [
@@ -223,9 +253,7 @@ export class TmuxManager {
       }
     }
 
-    throw new Error(
-      `Window '${windowName}' not found after creation in session '${sessionName}'`,
-    );
+    return undefined;
   }
 
   /**

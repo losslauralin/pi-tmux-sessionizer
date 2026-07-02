@@ -42,30 +42,45 @@ describe("sanitizeTmuxName", () => {
 describe("makeSessionName", () => {
   it("creates session name with underscore prefix", () => {
     const name = makeSessionName("abc123");
-    expect(name).toBe("_pi-sub-abc123");
-    expect(name.startsWith("_pi-sub-")).toBe(true);
+    expect(name).toBe("_pi-subagents-abc123");
+    expect(name.startsWith("_pi-subagents-")).toBe(true);
   });
 
   it("sanitizes parent session ID", () => {
     const name = makeSessionName("abc!@#");
     expect(isValidTmuxName(name)).toBe(true);
-    expect(name).toBe("_pi-sub-abc___");
+    expect(name).toBe("_pi-subagents-abc___");
   });
 });
 
 describe("makeWindowName", () => {
   it("creates window name with agent type and short ID", () => {
-    const name = makeWindowName("implementer", "abcdef1234567890");
+    const name = makeWindowName({
+      id: "abcdef1234567890",
+      filePath: "/tmp/session.jsonl",
+      startedAt: 0,
+      description: "implementer task",
+    });
     expect(name).toBe("implementer-abcdef12");
   });
 
-  it("sanitizes agent type", () => {
-    const name = makeWindowName("Implementer!", "abc123456789");
+  it("sanitizes description", () => {
+    const name = makeWindowName({
+      id: "abc123456789",
+      filePath: "/tmp/session.jsonl",
+      startedAt: 0,
+      description: "Implementer!",
+    });
     expect(isValidTmuxName(name)).toBe(true);
   });
 
   it("truncates agent ID to 8 characters", () => {
-    const name = makeWindowName("test", "abcdefghijklmnop");
+    const name = makeWindowName({
+      id: "abcdefghijklmnop",
+      filePath: "/tmp/session.jsonl",
+      startedAt: 0,
+      description: "test",
+    });
     expect(name).toBe("test-abcdefgh");
     expect(name.length).toBe(13); // 4 + 1 + 8
   });

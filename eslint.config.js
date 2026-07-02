@@ -10,6 +10,7 @@ export default tseslint.config(
       "coverage/**",
       "eslint.config.js",
       "vitest.config.ts",
+      "src/view-session.mjs",
       "tsconfig.json",
       "types/**/*.d.ts",
     ],

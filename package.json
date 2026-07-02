@@ -1,11 +1,11 @@
 {
-  "name": "pi-tmux-sessionizer",
-  "version": "0.2.1",
+  "name": "pi-subagents-tmux-hook",
+  "version": "0.1.0",
   "private": true,
-  "description": "Spawn subagents as real pi processes in detached tmux windows - full TUI observability, external control, and session file result extraction.",
+  "description": "Open existing pi-subagents session transcripts in tmux without replacing the subagent runner.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/losslauralin/pi-tmux-sessionizer.git"
+    "url": "https://github.com/losslauralin/pi-subagents-tmux-hook.git"
   },
   "type": "module",
   "license": "MIT",
@@ -18,7 +18,8 @@
     "pi-extension",
     "tmux",
     "subagents",
-    "observability"
+    "observability",
+    "sessions"
   ],
   "imports": {
     "#src/*": "./src/*.ts",
@@ -36,22 +37,15 @@
       "./src/index.ts"
     ]
   },
-  "dependencies": {
-    "js-yaml": "^4.1.0"
-  },
+  "dependencies": {},
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*",
-    "@earendil-works/pi-tui": "*",
-    "typebox": "*"
+    "@earendil-works/pi-coding-agent": "*"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.8",
     "@earendil-works/pi-coding-agent": "*",
-    "@earendil-works/pi-tui": "*",
-    "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.0.0",
     "eslint": "^9.25.1",
-    "typebox": "*",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.31.1",
     "vitest": "^2.1.0"
