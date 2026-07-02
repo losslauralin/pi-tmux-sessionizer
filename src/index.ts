@@ -39,7 +39,8 @@ export function extractParentSessionInfo(pi: ExtensionAPI): {
 }
 
 export default async function (pi: ExtensionAPI): Promise<void> {
-  const configDir = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi");
+  const configDir =
+    process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
 
   // Initialize shared state
   const tracker = new SubagentTracker();

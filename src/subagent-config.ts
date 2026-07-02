@@ -2,6 +2,7 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -41,8 +42,9 @@ export function createSubagentConfig(
   // Create directories recursively
   mkdirSync(sessionDir, { recursive: true });
 
-  // Write settings.json
-  const settings: Record<string, unknown> = {};
+  // Start from the parent settings so provider/package extensions remain
+  // available in the isolated subagent process, then apply per-agent overrides.
+  const settings = readParentSettings();
   if (options.model) settings.model = options.model;
   if (options.thinking) settings.thinking = options.thinking;
   if (options.maxTurns !== undefined) settings.maxTurns = options.maxTurns;
@@ -105,8 +107,23 @@ function getSubagentsBaseDir(): string {
  */
 function getParentConfigDir(): string {
   return (
-    process.env.PI_CODING_AGENT_DIR ?? join(process.env.HOME ?? "/tmp", ".pi")
+    process.env.PI_CODING_AGENT_DIR ??
+    join(process.env.HOME ?? "/tmp", ".pi", "agent")
   );
+}
+
+function readParentSettings(): Record<string, unknown> {
+  try {
+    const settingsPath = join(getParentConfigDir(), "settings.json");
+    if (!existsSync(settingsPath)) return {};
+    const parsed = JSON.parse(readFileSync(settingsPath, "utf-8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    return {};
+  }
 }
 
 /**

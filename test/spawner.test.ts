@@ -1,4 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -70,6 +76,30 @@ describe("createSubagentConfig", () => {
       readFileSync(join(configDir, "settings.json"), "utf-8"),
     ) as Record<string, unknown>;
     expect(Object.keys(content).length).toBe(0);
+  });
+
+  it("inherits parent settings before applying overrides", () => {
+    const parentSettingsPath = join(baseDir, "settings.json");
+    const parentSettings = {
+      defaultProvider: "axonhub",
+      packages: ["git:github.com/losslauralin/pi-axonhubapi"],
+      theme: "dark",
+    };
+    writeFileSync(parentSettingsPath, JSON.stringify(parentSettings), "utf-8");
+
+    const { configDir } = createSubagentConfig("parent-1", "agent-4", {
+      model: "axonhub/mimo-v2.5-pro",
+    });
+
+    const content = JSON.parse(
+      readFileSync(join(configDir, "settings.json"), "utf-8"),
+    ) as Record<string, unknown>;
+    expect(content.defaultProvider).toBe("axonhub");
+    expect(content.packages).toEqual([
+      "git:github.com/losslauralin/pi-axonhubapi",
+    ]);
+    expect(content.theme).toBe("dark");
+    expect(content.model).toBe("axonhub/mimo-v2.5-pro");
   });
 
   it("creates directory under PI_CODING_AGENT_DIR/tmp/subagents", () => {
